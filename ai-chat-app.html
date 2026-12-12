@@ -186,7 +186,9 @@ async function send(text){
   const last=$("msgs").lastChild;
   const upd=()=>{last.innerHTML=render(out.content)||"…";$("msgs").scrollTop=$("msgs").scrollHeight;};
   try{
-    const base=cfg.base.replace(/\/+$/,"");
+    let base=cfg.base.trim().replace(/\/+$/,"");
+    if(!base){throw new Error("خانة عنوان الخدمة (Base URL) فاضية. افتح ⚙️ واكتب العنوان كاملًا.");}
+    if(!/^https?:\/\//i.test(base))base="https://"+base;
     const SYS=((cfg.egy?"رد دائمًا بالعامية المصرية الطبيعية وبجمل قصيرة وواضحة تناسب القراءة بصوت عالي، وبدون رموز أو تنسيق زائد.\n":"")+(cfg.sys||"")).trim();
     let res;
     if(cfg.provider==="anthropic"){
@@ -228,6 +230,7 @@ async function send(text){
       }
       if(!out.content){try{out.content=pick(JSON.parse(raw));}catch(_){}}
     }
+    if(!out.content&&/^\s*(<|:root|<!doctype)/i.test(raw))out.content="⚠️ العنوان اللي كاتبه في ⚙️ بيرجّع صفحة ويب مش خدمة ذكاء صناعي. تأكد إن عنوان الخدمة (Base URL) صح، مثلًا https://api.openai.com/v1 ، وإن نوع الخدمة مناسب له.";
     if(!out.content)out.content="⚠️ الخدمة ردّت من غير نص. الرد الخام:\n"+(raw||"(فاضي)").slice(0,400)+"\n\nراجع اسم النموذج ونوع الخدمة والرابط، أو فعّل «بدون بث الرد» من الإعدادات.";
   }catch(e){
     if(e.name==="AbortError"){if(!out.content)out.content="(تم الإيقاف)";}
