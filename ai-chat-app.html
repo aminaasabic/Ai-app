@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>مساعدي الذكي</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--line:#334155;--ink:#e2e8f0;--mute:#94a3b8;--acc:#22c55e;--me:#166534;--bot:#1e293b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{flex:1;font-size:16px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:transparent;border:1px solid var(--line);border-radius:10px;width:38px;height:38px;font-size:18px;cursor:pointer}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:92%;padding:10px 12px;border-radius:14px;line-height:1.7;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.m.user{align-self:flex-start;background:var(--me);border-bottom-right-radius:4px}
+.m.assistant{align-self:flex-end;background:var(--bot);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m pre{background:#0b1220;border-radius:8px;padding:8px;overflow-x:auto;direction:ltr;text-align:left;white-space:pre;margin:6px 0;font-size:13px}
+.m code{direction:ltr;unicode-bidi:isolate;background:#0b1220;border-radius:4px;padding:0 4px}
+.empty{margin:auto;color:var(--mute);text-align:center;padding:20px;line-height:1.8}
+form{display:flex;gap:8px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--line);align-items:flex-end}
+textarea#inp{flex:1;resize:none;max-height:140px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;outline:none}
+#send{background:var(--acc);color:#052e16;border:0;border-radius:12px;height:42px;padding:0 16px;font-weight:800;cursor:pointer}
+#micBtn.on{background:#ef4444;border-color:#ef4444}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink)!important;font-size:14px!important}
+.chk input{width:20px!important;height:20px;padding:0}
+#pend{display:none;gap:8px;padding:6px 10px;background:var(--panel);overflow-x:auto}
+#pend.has{display:flex}
+.th{position:relative;flex:none}
+.th img{height:64px;border-radius:8px;display:block}
+.th b{position:absolute;top:-6px;left:-6px;background:#ef4444;color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px;font-size:12px;cursor:pointer}
+.m img{max-width:150px;max-height:150px;border-radius:8px;margin:2px;display:inline-block}
+#send.stop{background:#ef4444;color:#fff}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
+.ov.open{display:block}
+.drawer{position:absolute;top:0;bottom:0;right:0;width:min(82vw,340px);background:var(--panel);padding:calc(10px + env(safe-area-inset-top)) 10px 10px;display:flex;flex-direction:column;gap:8px}
+.drawer .list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.chat{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px}
+.chat.on{border-color:var(--acc)}
+.chat span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.chat button{background:none;border:0;cursor:pointer;color:var(--mute)}
+.btn{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;text-align:center}
+.btn.p{background:var(--acc);color:#052e16;font-weight:800;border:0}
+.sheet{position:absolute;inset:auto 0 0 0;max-height:90vh;overflow-y:auto;background:var(--panel);border-radius:18px 18px 0 0;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sheet label{font-size:13px;color:var(--mute)}
+.sheet input,.sheet select,.sheet textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px;outline:none}
+.sheet textarea{min-height:110px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+small{color:var(--mute);line-height:1.6}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:20px;font-size:13px;display:none;z-index:50}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menuBtn" aria-label="المحادثات">☰</button>
+  <h1 id="title">محادثة جديدة</h1>
+  <button class="ib" id="setBtn" aria-label="الإعدادات">⚙️</button>
+</header>
+<div id="msgs"></div>
+<div id="pend"></div>
+<form id="f">
+  <button class="ib" id="galBtn" type="button" aria-label="صورة من المعرض" style="height:42px;width:42px">🖼</button>
+  <button class="ib" id="camBtn" type="button" aria-label="تصوير" style="height:42px;width:42px">📷</button>
+  <input type="file" id="galIn" accept="image/*" multiple hidden>
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+  <textarea id="inp" rows="1" placeholder="اكتب رسالتك..."></textarea>
+  <button class="ib" id="micBtn" type="button" aria-label="تحدث" style="height:42px;width:46px">🎤</button>
+  <button id="send" type="submit">إرسال</button>
+</form>
+
+<div class="ov" id="drawerOv"><div class="drawer" onclick="event.stopPropagation()">
+  <button class="btn p" id="newBtn">+ محادثة جديدة</button>
+  <div class="list" id="list"></div>
+  <div class="row">
+    <button class="btn" id="expBtn">تصدير</button>
+    <button class="btn" id="impBtn">استيراد</button>
+  </div>
+  <input type="file" id="impFile" accept="application/json" hidden>
+</div></div>
+
+<div class="ov" id="setOv"><div class="sheet" onclick="event.stopPropagation()">
+  <label>نوع الخدمة</label>
+  <select id="provider">
+    <option value="openai">متوافقة مع OpenAI (OpenAI / OpenRouter / Groq / Ollama...)</option>
+    <option value="anthropic">Anthropic (Claude)</option>
+  </select>
+  <label>عنوان الخدمة (Base URL)</label>
+  <input id="base" dir="ltr" placeholder="https://api.openai.com/v1">
+  <label>مفتاح API</label>
+  <input id="key" dir="ltr" type="password" placeholder="sk-...">
+  <label>اسم النموذج</label>
+  <input id="model" dir="ltr" placeholder="gpt-4o-mini">
+  <label class="chk"><input type="checkbox" id="egy"> رد بالعامية المصرية</label>
+  <label class="chk"><input type="checkbox" id="nostream"> بدون بث الرد (جرّبه لو الرد بيطلع فاضي)</label>
+  <label class="chk"><input type="checkbox" id="tts"> اقرأ كل رد بصوت عالي تلقائيًا</label>
+  <label class="chk"><input type="checkbox" id="autosend"> أرسل تلقائيًا بعد ما أخلّص كلام</label>
+  <button class="btn" id="stopTts" type="button">🔇 إيقاف القراءة</button>
+  <label>تعليماتي الخاصة للنموذج (System Prompt)</label>
+  <textarea id="sys" placeholder="مثال: أنت مساعدي الشخصي، رد بالعربية المصرية باختصار."></textarea>
+  <label>رابط التحديث (اختياري): رابط مباشر لملف HTML بتاع التطبيق</label>
+  <input id="upd" dir="ltr" placeholder="https://raw.githubusercontent.com/.../app.html">
+  <div class="row">
+    <button class="btn" id="updBtn">⬆️ تحديث التطبيق</button>
+    <button class="btn" id="resetBtn">رجوع للنسخة الأصلية</button>
+  </div>
+  <small>المفتاح والمحادثات بتتحفظ على جهازك بس. الخدمة اللي بتختارها هي اللي بتحدد قواعد الاستخدام الخاصة بالنموذج.</small>
+  <button class="btn p" id="saveBtn">حفظ</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+/* ===== تحميل نسخة محدّثة محفوظة (لو موجودة) ===== */
+(function(){
+  try{
+    const saved=localStorage.getItem("app_override");
+    if(saved && !window.__fromOverride && !sessionStorage.getItem("ov_tried")){
+      sessionStorage.setItem("ov_tried","1");
+      window.__fromOverride=true;
+      document.open();document.write(saved);document.close();
+      throw new Error("override");
+    }
+  }catch(e){ if(e.message==="override") throw e; }
+})();
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(_){return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+let cfg=Object.assign({provider:"openai",base:"https://api.openai.com/v1",key:"",model:"gpt-4o-mini",sys:"",upd:"",egy:true,tts:true,autosend:true,nostream:false},LS.get("cfg",{}));
+let chats=LS.get("chats",[]);
+let cur=LS.get("cur",null);
+let abortCtl=null,busy=false;
+
+const save=()=>{
+  try{LS.set("chats",chats.map(c=>({...c,msgs:c.msgs.map(m=>m.imgs?{role:m.role,content:m.content,nimgs:m.imgs.length}:m)})));LS.set("cur",cur);}
+  catch(e){toast("المساحة امتلت، احذف محادثات قديمة");}
+};
+const toast=t=>{const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(text){
+  const parts=text.split(/```/);
+  return parts.map((p,i)=>{
+    if(i%2===1){const nl=p.indexOf("\n");return "<pre>"+esc(nl>=0&&nl<20?p.slice(nl+1):p)+"</pre>";}
+    return esc(p).replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>");
+  }).join("");
+}
+const chat=()=>chats.find(c=>c.id===cur);
+function newChat(){const c={id:"c"+Date.now(),title:"محادثة جديدة",msgs:[]};chats.unshift(c);cur=c.id;save();draw();}
+function draw(){
+  const c=chat();
+  $("title").textContent=c?c.title:"محادثة جديدة";
+  const box=$("msgs");box.innerHTML="";
+  if(!c||!c.msgs.length){box.innerHTML='<div class="empty">اكتب رسالتك تحت للبدء.<br>اضبط الخدمة والمفتاح من ⚙️ أول مرة.</div>';}
+  else c.msgs.forEach(m=>{const d=document.createElement("div");d.className="m "+m.role;d.innerHTML=(m.imgs?m.imgs.map(u=>'<img src="'+u+'">').join("")+"<br>":(m.nimgs?"🖼 ×"+m.nimgs+"<br>":""))+render(m.content);if(m.role==="assistant")d.onclick=()=>speak(m.content);box.appendChild(d);});
+  box.scrollTop=box.scrollHeight;
+  const l=$("list");l.innerHTML="";
+  chats.forEach(x=>{
+    const r=document.createElement("div");r.className="chat"+(x.id===cur?" on":"");
+    const s=document.createElement("span");s.textContent=x.title;s.onclick=()=>{cur=x.id;save();draw();$("drawerOv").classList.remove("open")};
+    const b=document.createElement("button");b.textContent="🗑";b.onclick=()=>{if(confirm("حذف المحادثة؟")){chats=chats.filter(y=>y.id!==x.id);if(cur===x.id)cur=chats[0]?chats[0].id:null;save();draw();}};
+    r.append(s,b);l.appendChild(r);
+  });
+}
+
+function toApi(m){
+  if(!m.imgs||!m.imgs.length)return {role:m.role,content:m.content};
+  if(cfg.provider==="anthropic")
+    return {role:m.role,content:m.imgs.map(u=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data:u.split(",")[1]}})).concat([{type:"text",text:m.content}])};
+  return {role:m.role,content:[{type:"text",text:m.content}].concat(m.imgs.map(u=>({type:"image_url",image_url:{url:u}})))};
+}
+async function send(text){
+  const imgs=pend.slice();pend=[];drawPend();
+  if(!text&&imgs.length)text="ايه الموجود في الصورة دي؟";
+  if(!cfg.key&&!/^https?:\/\/(localhost|127\.|192\.168\.|10\.)/.test(cfg.base)){toast("ضع مفتاح API من الإعدادات");$("setOv").classList.add("open");return;}
+  if(!chat())newChat();
+  const c=chat();
+  c.msgs.push(imgs.length?{role:"user",content:text,imgs}:{role:"user",content:text});
+  if(c.msgs.length===1)c.title=text.slice(0,40);
+  const out={role:"assistant",content:""};c.msgs.push(out);
+  save();draw();
+  busy=true;$("send").textContent="إيقاف";$("send").classList.add("stop");
+  abortCtl=new AbortController();
+  const hist=c.msgs.slice(0,-1).map(toApi);
+  const last=$("msgs").lastChild;
+  const upd=()=>{last.innerHTML=render(out.content)||"…";$("msgs").scrollTop=$("msgs").scrollHeight;};
+  try{
+    const base=cfg.base.replace(/\/+$/,"");
+    const SYS=((cfg.egy?"رد دائمًا بالعامية المصرية الطبيعية وبجمل قصيرة وواضحة تناسب القراءة بصوت عالي، وبدون رموز أو تنسيق زائد.\n":"")+(cfg.sys||"")).trim();
+    let res;
+    if(cfg.provider==="anthropic"){
+      res=await fetch(base.replace(/\/v1$/,"")+"/v1/messages",{method:"POST",signal:abortCtl.signal,
+        headers:{"content-type":"application/json","x-api-key":cfg.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+        body:JSON.stringify({model:cfg.model,max_tokens:4096,stream:!cfg.nostream,system:SYS||undefined,messages:hist})});
+    }else{
+      const msgs=(SYS?[{role:"system",content:SYS}]:[]).concat(hist);
+      res=await fetch(base+"/chat/completions",{method:"POST",signal:abortCtl.signal,
+        headers:{"content-type":"application/json",...(cfg.key?{authorization:"Bearer "+cfg.key}:{})},
+        body:JSON.stringify({model:cfg.model,stream:!cfg.nostream,messages:msgs})});
+    }
+    if(!res.ok){throw new Error("خطأ "+res.status+": "+(await res.text()).slice(0,300));}
+    let raw="";
+    const pick=j=>{
+      if(!j)return "";
+      if(j.choices&&j.choices[0]){const c=j.choices[0];return (c.delta&&c.delta.content)||(c.message&&c.message.content)||c.text||"";}
+      if(j.type==="content_block_delta"&&j.delta&&j.delta.text)return j.delta.text;
+      if(Array.isArray(j.content))return j.content.map(x=>x.text||"").join("");
+      return "";
+    };
+    if(cfg.nostream||!res.body||!res.body.getReader){
+      raw=await res.text();
+      try{out.content=pick(JSON.parse(raw));}catch(_){}
+    }else{
+      const rd=res.body.getReader(),dec=new TextDecoder();let buf="";
+      for(;;){
+        const {done,value}=await rd.read();if(done)break;
+        const chunk=dec.decode(value,{stream:true});
+        if(raw.length<4000)raw+=chunk;
+        buf+=chunk;
+        const lines=buf.split("\n");buf=lines.pop();
+        for(const ln of lines){
+          const l=ln.trim();
+          if(!l.startsWith("data:"))continue;
+          const d=l.slice(5).trim();if(!d||d==="[DONE]")continue;
+          try{const t=pick(JSON.parse(d));if(t){out.content+=t;upd();}}catch(_){}
+        }
+      }
+      if(!out.content){try{out.content=pick(JSON.parse(raw));}catch(_){}}
+    }
+    if(!out.content)out.content="⚠️ الخدمة ردّت من غير نص. الرد الخام:\n"+(raw||"(فاضي)").slice(0,400)+"\n\nراجع اسم النموذج ونوع الخدمة والرابط، أو فعّل «بدون بث الرد» من الإعدادات.";
+  }catch(e){
+    if(e.name==="AbortError"){if(!out.content)out.content="(تم الإيقاف)";}
+    else out.content+=(out.content?"\n\n":"")+"⚠️ "+e.message;
+  }
+  busy=false;abortCtl=null;$("send").textContent="إرسال";$("send").classList.remove("stop");
+  save();draw();
+  if(cfg.tts&&out.content&&!out.content.startsWith("⚠️"))speak(out.content);
+}
+
+$("f").onsubmit=e=>{
+  e.preventDefault();
+  if(busy){abortCtl&&abortCtl.abort();return;}
+  const t=$("inp").value.trim();if(!t&&!pend.length)return;
+  $("inp").value="";$("inp").style.height="auto";send(t);
+};
+$("inp").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,140)+"px";});
+$("menuBtn").onclick=()=>$("drawerOv").classList.add("open");
+$("drawerOv").onclick=()=>$("drawerOv").classList.remove("open");
+$("newBtn").onclick=()=>{newChat();$("drawerOv").classList.remove("open")};
+$("setOv").onclick=()=>$("setOv").classList.remove("open");
+$("setBtn").onclick=()=>{
+  for(const k of ["provider","base","key","model","sys","upd"])$(k).value=cfg[k]||"";
+  for(const k of ["egy","tts","autosend","nostream"])$(k).checked=!!cfg[k];
+  $("setOv").classList.add("open");
+};
+$("provider").onchange=()=>{
+  if($("provider").value==="anthropic"){$("base").value="https://api.anthropic.com";$("model").value="claude-sonnet-4-5";}
+  else{$("base").value="https://api.openai.com/v1";$("model").value="gpt-4o-mini";}
+};
+$("saveBtn").onclick=()=>{
+  for(const k of ["provider","base","key","model","sys","upd"])cfg[k]=$(k).value.trim();
+  for(const k of ["egy","tts","autosend","nostream"])cfg[k]=$(k).checked;
+  LS.set("cfg",cfg);$("setOv").classList.remove("open");toast("تم الحفظ");
+};
+$("updBtn").onclick=async()=>{
+  const url=$("upd").value.trim();
+  if(!url){toast("ضع رابط التحديث أولاً");return;}
+  try{
+    toast("جاري التحديث...");
+    const r=await fetch(url+(url.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)throw new Error(r.status);
+    const h=await r.text();
+    if(!/<html[\s>]/i.test(h)||h.length<2000)throw new Error("الملف غير صالح");
+    cfg.upd=url;LS.set("cfg",cfg);
+    localStorage.setItem("app_override",h);
+    sessionStorage.removeItem("ov_tried");
+    toast("تم التحديث، جاري إعادة التشغيل");
+    setTimeout(()=>location.reload(),900);
+  }catch(e){toast("فشل التحديث: "+e.message);}
+};
+$("resetBtn").onclick=()=>{localStorage.removeItem("app_override");sessionStorage.removeItem("ov_tried");toast("رجعت للنسخة الأصلية");setTimeout(()=>location.reload(),800);};
+$("expBtn").onclick=()=>{
+  const b=new Blob([JSON.stringify({chats,cfg:{...cfg,key:""}},null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="chats-backup.json";a.click();
+};
+$("impBtn").onclick=()=>$("impFile").click();
+$("impFile").onchange=async e=>{
+  try{
+    const j=JSON.parse(await e.target.files[0].text());
+    if(Array.isArray(j.chats)){
+      const ids=new Set(chats.map(c=>c.id));
+      j.chats.forEach(c=>{if(!ids.has(c.id))chats.push(c);});
+      if(j.cfg){const k=cfg.key;cfg=Object.assign(cfg,j.cfg,{key:k});LS.set("cfg",cfg);}
+      cur=cur||(chats[0]&&chats[0].id);save();draw();toast("تم الاستيراد");
+    }
+  }catch(_){toast("ملف غير صالح");}
+  e.target.value="";
+};
+
+/* ===== الصور ===== */
+let pend=[];
+function drawPend(){
+  const b=$("pend");b.innerHTML="";b.classList.toggle("has",pend.length>0);
+  pend.forEach((u,i)=>{const d=document.createElement("div");d.className="th";d.innerHTML='<img src="'+u+'"><b>✕</b>';d.querySelector("b").onclick=()=>{pend.splice(i,1);drawPend();};b.appendChild(d);});
+}
+function shrink(file){
+  return new Promise((ok,no)=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      const k=Math.min(1,1280/Math.max(im.width,im.height));
+      const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);ok(c.toDataURL("image/jpeg",0.82));
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);no();};
+    im.src=url;
+  });
+}
+async function addImgs(files){
+  for(const f of Array.from(files||[])){
+    if(pend.length>=4){toast("الحد الأقصى 4 صور في الرسالة");break;}
+    try{pend.push(await shrink(f));}catch(_){toast("تعذّر قراءة الصورة");}
+  }
+  drawPend();
+}
+$("galBtn").onclick=()=>$("galIn").click();
+$("camBtn").onclick=()=>$("camIn").click();
+$("galIn").onchange=e=>{addImgs(e.target.files);e.target.value="";};
+$("camIn").onchange=e=>{addImgs(e.target.files);e.target.value="";};
+document.addEventListener("paste",e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith("image/"));if(fs.length)addImgs(fs);});
+
+/* ===== الصوت: قراءة وتعرّف بالعامية المصرية ===== */
+function pickVoice(){
+  const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];
+  const n=v=>(v.lang||"").replace("_","-").toLowerCase();
+  return vs.find(v=>n(v)==="ar-eg")||vs.find(v=>n(v).startsWith("ar"))||null;
+}
+function speak(text){
+  if(!("speechSynthesis" in window)){toast("القراءة الصوتية غير مدعومة هنا");return;}
+  speechSynthesis.cancel();
+  const clean=text.replace(/```[\s\S]*?```/g," ").replace(/[*`#_>|~]/g,"").replace(/\s+/g," ").trim();
+  if(!clean)return;
+  const parts=clean.match(/[^.!؟?،\n]+[.!؟?،\n]*/g)||[clean];
+  const chunks=[];let cur="";
+  for(const p of parts){if((cur+p).length>180&&cur){chunks.push(cur);cur=p;}else cur+=p;}
+  if(cur)chunks.push(cur);
+  const v=pickVoice();
+  if(!v)toast("مفيش صوت عربي متثبّت: نزّل صوت عربي من إعدادات النص إلى كلام في الموبايل");
+  chunks.forEach(c=>{const u=new SpeechSynthesisUtterance(c);u.lang="ar-EG";if(v)u.voice=v;u.rate=1;speechSynthesis.speak(u);});
+}
+$("stopTts").onclick=()=>{try{speechSynthesis.cancel()}catch(_){}toast("اتوقفت القراءة")};
+if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false;
+$("micBtn").onclick=()=>{
+  try{speechSynthesis.cancel()}catch(_){}
+  if(!SR){toast("التعرّف على الكلام مش مدعوم هنا. استخدم ميكروفون كيبورد جوجل");return;}
+  if(listening&&rec){rec.stop();return;}
+  rec=new SR();rec.lang="ar-EG";rec.interimResults=true;rec.continuous=false;
+  let finalText="";
+  rec.onstart=()=>{listening=true;$("micBtn").classList.add("on");toast("اتكلم...");};
+  rec.onresult=e=>{
+    let t="";
+    for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)finalText=t;}
+    $("inp").value=t;
+  };
+  rec.onerror=e=>{
+    const m={"not-allowed":"الميكروفون مش مسموح للتطبيق، فعّله من إعدادات الموبايل","service-not-allowed":"الميكروفون مش مسموح للتطبيق، فعّله من إعدادات الموبايل","no-speech":"ما سمعتش حاجة","network":"محتاج إنترنت للتعرّف على الكلام"};
+    toast(m[e.error]||("خطأ في الميكروفون: "+e.error));
+  };
+  rec.onend=()=>{
+    listening=false;$("micBtn").classList.remove("on");
+    const t=$("inp").value.trim();
+    if(t&&cfg.autosend&&!busy){$("inp").value="";$("inp").style.height="auto";send(t);}
+  };
+  try{rec.start();}catch(_){toast("تعذّر تشغيل الميكروفون");}
+};
+if(!chats.length)newChat();else if(!chat()){cur=chats[0].id;}
+draw();
+</script>
+</body>
+</html>
